@@ -1,0 +1,29 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Local environment and coverage data
+.env
+.env.*
+!.env.example
+.coverage
+htmlcov/
+
+# Operating system files
+.DS_Store
+Thumbs.db
