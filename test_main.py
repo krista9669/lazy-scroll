@@ -1,6 +1,6 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 
@@ -57,6 +57,51 @@ class LazyScrollTests(unittest.TestCase):
         self.assertEqual(status, "SHOW YOUR HAND")
         self.assertIsNone(main.previous_y)
         self.assertEqual(main.smooth_movement, 0)
+
+    @patch("main.mp_face_mesh.FaceMesh")
+    @patch("main.mp_hands.Hands")
+    @patch("main.cv2.VideoCapture")
+    def test_camera_failure_releases_camera_without_creating_detectors(
+        self, video_capture, hand_detector, face_detector
+    ):
+        camera = MagicMock()
+        camera.isOpened.return_value = False
+        video_capture.return_value = camera
+
+        main.main()
+
+        camera.release.assert_called_once_with()
+        hand_detector.assert_not_called()
+        face_detector.assert_not_called()
+
+    @patch("main.cv2.destroyAllWindows")
+    @patch("main.cv2.waitKey", return_value=ord("q"))
+    @patch("main.cv2.imshow")
+    @patch("main.mp_face_mesh.FaceMesh")
+    @patch("main.mp_hands.Hands")
+    @patch("main.cv2.VideoCapture")
+    def test_quit_closes_camera_and_detectors(
+        self, video_capture, hand_detector, face_detector, _imshow, _wait_key, _destroy
+    ):
+        camera = MagicMock()
+        camera.isOpened.return_value = True
+        camera.read.return_value = (
+            True,
+            np.zeros((480, 640, 3), dtype=np.uint8),
+        )
+        video_capture.return_value = camera
+
+        hands = MagicMock()
+        hands.process.return_value = SimpleNamespace(multi_hand_landmarks=None)
+        hand_detector.return_value = hands
+        face_mesh = MagicMock()
+        face_detector.return_value = face_mesh
+
+        main.main()
+
+        camera.release.assert_called_once_with()
+        hands.close.assert_called_once_with()
+        face_mesh.close.assert_called_once_with()
 
     @patch("main.pyautogui.scroll")
     @patch("main.time.monotonic", return_value=1.0)
