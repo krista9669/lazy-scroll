@@ -11,18 +11,27 @@ import pyautogui
 # LAZY SCROLL - CONFIGURATION
 # =====================================================
 
-CAMERA_INDEX = int(os.getenv("LAZY_SCROLL_CAMERA", "0"))
+def _env_number(name, default, cast=float):
+    """Read a numeric setting from the environment, falling back safely."""
+    try:
+        return cast(os.getenv(name, default))
+    except (TypeError, ValueError):
+        print(f"Ignoring invalid {name}={os.getenv(name)!r}; using {default}.")
+        return default
 
-# Hand settings
-PINCH_THRESHOLD = 0.05
-SCROLL_SENSITIVITY = 600
+
+CAMERA_INDEX = _env_number("LAZY_SCROLL_CAMERA", 0, int)
+
+# Hand settings (override with LAZY_SCROLL_* environment variables)
+PINCH_THRESHOLD = _env_number("LAZY_SCROLL_PINCH", 0.05)
+SCROLL_SENSITIVITY = _env_number("LAZY_SCROLL_SENSITIVITY", 600)
 SMOOTHING = 0.35
 HAND_DEADZONE = 0.002
 MAX_SCROLL_AMOUNT = 120
 HAND_SCROLL_INTERVAL = 0.025
 
 # Blink settings
-BLINK_THRESHOLD = 0.21
+BLINK_THRESHOLD = _env_number("LAZY_SCROLL_BLINK", 0.21)
 DOUBLE_BLINK_INTERVAL = 0.50
 MIN_BLINK_DURATION = 0.04
 MAX_BLINK_DURATION = 0.80

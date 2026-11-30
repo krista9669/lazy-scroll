@@ -54,6 +54,25 @@ $env:LAZY_SCROLL_CAMERA = "1"
 On Windows, the app uses the DirectShow camera backend. If the camera is
 unavailable, check Windows camera permissions and close other apps using it.
 
+## Tuning
+
+Set these environment variables before running to adjust behavior
+(PowerShell example: `$env:LAZY_SCROLL_SENSITIVITY = "900"`):
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `LAZY_SCROLL_CAMERA` | `0` | Camera index |
+| `LAZY_SCROLL_PINCH` | `0.05` | Pinch distance; raise if pinches are missed |
+| `LAZY_SCROLL_SENSITIVITY` | `600` | Hand scroll speed |
+| `LAZY_SCROLL_BLINK` | `0.21` | Eye openness below which a blink counts; raise if blinks are missed |
+
+Invalid values are ignored and the default is used.
+
+## Safety
+
+Moving the mouse into a screen corner triggers the PyAutoGUI failsafe and
+stops the app immediately.
+
 ## Tests
 
 ```powershell
