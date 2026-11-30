@@ -1,9 +1,11 @@
+import os
+import time
+from contextlib import ExitStack
+
 import cv2
 import mediapipe as mp
-import pyautogui
 import numpy as np
-import time
-import os
+import pyautogui
 
 # =====================================================
 # LAZY SCROLL - CONFIGURATION
@@ -30,30 +32,9 @@ pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.01
 
 
-# =====================================================
-# MEDIAPIPE INITIALIZATION
-# =====================================================
-
 mp_hands = mp.solutions.hands
 mp_face_mesh = mp.solutions.face_mesh
 mp_drawing = mp.solutions.drawing_utils
-
-hands = mp_hands.Hands(
-    static_image_mode=False,
-    max_num_hands=1,
-    model_complexity=1,
-    min_detection_confidence=0.65,
-    min_tracking_confidence=0.65
-)
-
-face_mesh = mp_face_mesh.FaceMesh(
-    static_image_mode=False,
-    max_num_faces=1,
-    refine_landmarks=True,
-    min_detection_confidence=0.65,
-    min_tracking_confidence=0.65
-)
-
 
 # =====================================================
 # APPLICATION STATE
@@ -446,129 +427,111 @@ def main():
     global last_blink_time
     global last_hand_scroll_time
 
+    mode = "HAND"
+    previous_y = None
+    smooth_movement = 0
+    pending_hand_scroll = 0
+    eyes_closed = False
+    eye_close_time = 0
+    pending_single_blink = False
+    last_blink_time = 0
+    last_hand_scroll_time = 0
+
+    pyautogui.FAILSAFE = True
+    pyautogui.PAUSE = 0.01
+
     if os.name == "nt":
         camera = cv2.VideoCapture(CAMERA_INDEX, cv2.CAP_DSHOW)
     else:
         camera = cv2.VideoCapture(CAMERA_INDEX)
 
-    if not camera.isOpened():
-        camera.release()
-        print(
-            f"ERROR: Could not access webcam camera {CAMERA_INDEX}. "
-            "Check Windows camera privacy/access settings."
+    with ExitStack() as cleanup:
+        cleanup.callback(camera.release)
+
+        if not camera.isOpened():
+            print(f"ERROR: Could not access webcam camera {CAMERA_INDEX}.")
+            if os.name == "nt":
+                print("Check Windows camera permissions and camera index.")
+            return
+
+        camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+
+        hands = mp_hands.Hands(
+            static_image_mode=False,
+            max_num_hands=1,
+            model_complexity=1,
+            min_detection_confidence=0.65,
+            min_tracking_confidence=0.65
         )
-        return
+        cleanup.callback(hands.close)
 
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+        face_mesh = mp_face_mesh.FaceMesh(
+            static_image_mode=False,
+            max_num_faces=1,
+            refine_landmarks=True,
+            min_detection_confidence=0.65,
+            min_tracking_confidence=0.65
+        )
+        cleanup.callback(face_mesh.close)
 
-    print("\n====================================")
-    print("          LAZY SCROLL")
-    print("====================================")
-    print("H - Hand Pinch Mode")
-    print("B - Blink Mode")
-    print("Q - Quit")
-    print("====================================\n")
+        print("\n====================================")
+        print("          LAZY SCROLL")
+        print("====================================")
+        print("H - Hand Pinch Mode")
+        print("B - Blink Mode")
+        print("Q - Quit")
+        print("====================================\n")
 
-    try:
+        try:
+            while True:
+                success, frame = camera.read()
 
-        while True:
+                if not success:
+                    print("Unable to read webcam frame.")
+                    break
 
-            success, frame = camera.read()
+                frame = cv2.flip(frame, 1)
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                rgb.flags.writeable = False
 
-            if not success:
-                print("Unable to read webcam frame.")
-                break
+                if mode == "HAND":
+                    results = hands.process(rgb)
+                    status = hand_scroll(frame, results)
+                else:
+                    results = face_mesh.process(rgb)
+                    status = blink_scroll(frame, results)
 
-            # Mirror webcam
-            frame = cv2.flip(frame, 1)
+                frame = draw_interface(frame, status)
+                cv2.imshow("Lazy Scroll", frame)
 
-            # Convert BGR to RGB
-            rgb = cv2.cvtColor(
-                frame,
-                cv2.COLOR_BGR2RGB
-            )
+                key = cv2.waitKey(1) & 0xFF
+                key = chr(key).lower() if 0 <= key < 256 else ""
 
-            rgb.flags.writeable = False
+                if key == "h":
+                    mode = "HAND"
+                    previous_y = None
+                    smooth_movement = 0
+                    pending_hand_scroll = 0
+                    last_hand_scroll_time = 0
+                    print("Switched to Hand Mode")
 
-            if mode == "HAND":
+                elif key == "b":
+                    mode = "BLINK"
+                    eyes_closed = False
+                    eye_close_time = 0
+                    pending_single_blink = False
+                    last_blink_time = 0
+                    print("Switched to Blink Mode")
 
-                results = hands.process(rgb)
+                elif key in ("q", "\x1b"):
+                    print("Closing Lazy Scroll...")
+                    break
 
-                status = hand_scroll(
-                    frame,
-                    results
-                )
-
-            else:
-
-                results = face_mesh.process(rgb)
-
-                status = blink_scroll(
-                    frame,
-                    results
-                )
-
-            rgb.flags.writeable = True
-
-            # Draw interface
-            frame = draw_interface(
-                frame,
-                status
-            )
-
-            cv2.imshow(
-                "Lazy Scroll",
-                frame
-            )
-
-            key = cv2.waitKey(1) & 0xFF
-            key = chr(key).lower() if 0 <= key < 256 else ""
-
-            # Switch to hand mode
-            if key == 'h':
-
-                mode = "HAND"
-
-                previous_y = None
-                smooth_movement = 0
-                pending_hand_scroll = 0
-                last_hand_scroll_time = 0
-
-                print("Switched to Hand Mode")
-
-            # Switch to blink mode
-            elif key == 'b':
-
-                mode = "BLINK"
-
-                eyes_closed = False
-                eye_close_time = 0
-                pending_single_blink = False
-                last_blink_time = 0
-
-                print("Switched to Blink Mode")
-
-            # Quit
-            elif key == 'q' or key == '\x1b':
-
-                print("Closing Lazy Scroll...")
-                break
-
-    except KeyboardInterrupt:
-
-        print("Application interrupted.")
-
-    finally:
-
-        camera.release()
-
-        cv2.destroyAllWindows()
-
-        hands.close()
-        face_mesh.close()
-
-        print("Lazy Scroll closed successfully.")
+        except KeyboardInterrupt:
+            print("Application interrupted.")
+        finally:
+            cv2.destroyAllWindows()
 
 
 # =====================================================

@@ -5,7 +5,7 @@ detects gestures, and PyAutoGUI sends scroll events.
 
 ## Requirements
 
-- Python
+- Python 3.9–3.12 (MediaPipe 0.10.21 has no install for 3.13+)
 - Webcam
 - Windows (primary tested platform)
 
