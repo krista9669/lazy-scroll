@@ -1,4 +1,4 @@
-# Lazy Scroll
+# Lazy Scroll (Working On)
 
 A webcam-based desktop scrolling utility. OpenCV captures video, MediaPipe
 detects gestures, and PyAutoGUI sends scroll events.
