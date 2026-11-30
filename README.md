@@ -1,37 +1,61 @@
-Do you ever get tired scrolling the docs while studying?
+# Lazy Scroll
 
-Me too. We have sem exams, I got a little too lazy to keep reaching for my trackpad while reading long articles and docs, so I spent some time building a touchless scroller in Python and it is so fun to play with. Loved making and using this little project.
+A webcam-based desktop scrolling utility. OpenCV captures video, MediaPipe
+detects gestures, and PyAutoGUI sends scroll events.
 
-It just uses my regular laptop webcam and has two modes I can switch between:
+## Requirements
 
-Hand Pinch Mode: I pinch my thumb and index finger together to grab the page in mid-air, then move slightly up or down to scroll. Honestly feels like an invisible joystick once you get the hang of it.
+- Python
+- Webcam
+- Windows (primary tested platform)
 
-Blink Mode: For when my hands are completely busy—one deliberate blink scrolls down, and a quick double-blink scrolls back up.
+## Installation
 
-Put it together using OpenCV, MediaPipe, and PyAutoGUI, plus a bit of smoothing so the camera jitter doesn't make the screen shake. It runs super light in the background.
+From PowerShell in the project directory:
+
+```powershell
+py -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
 ## Run
 
-Create or activate your Python environment, install the dependencies, and start the app:
-
 ```powershell
-python -m pip install -r requirements.txt
-python main.py
+.\venv\Scripts\python.exe main.py
 ```
 
-Use `H` for hand mode, `B` for blink mode, and `Q` or `Esc` to quit. The app
-starts in hand mode, so press `B` while the camera window is focused. For blink
-scrolling, move the mouse pointer over the page you want to scroll, then switch
-back to that page; the app keeps running in blink mode. A single blink scrolls
-down after 0.5 seconds (to allow a second blink); a double blink within that
-window scrolls up.
+The app starts in Hand mode.
 
-To use a webcam other than camera 0:
+## Controls
+
+| Key | Action |
+| --- | --- |
+| `H` | Hand mode |
+| `B` | Blink mode |
+| `Q` or `Esc` | Quit |
+
+Focus the preview window to change modes. Scrolling is sent to the location
+under the mouse pointer; place it over the page or document to scroll.
+
+- **Hand mode:** pinch your thumb and index finger, then move your hand
+  vertically. Release the pinch to stop.
+- **Blink mode:** a single blink scrolls down after 0.5 seconds. A second blink
+  within that interval scrolls up.
+
+## Camera selection
+
+Camera index `0` is used by default. To select another camera in PowerShell:
 
 ```powershell
 $env:LAZY_SCROLL_CAMERA = "1"
-python main.py
+.\venv\Scripts\python.exe main.py
 ```
 
-On Windows, the app uses the DirectShow camera backend. If no camera image appears,
-confirm the app has camera permission in Windows Privacy & Security settings.
+On Windows, the app uses the DirectShow camera backend. If the camera is
+unavailable, check Windows camera permissions and close other apps using it.
+
+## Tests
+
+```powershell
+.\venv\Scripts\python.exe -m unittest discover -v
+```
